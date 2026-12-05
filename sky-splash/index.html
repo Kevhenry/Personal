@@ -64,6 +64,11 @@ kbd{font:800 13px Nunito,system-ui,sans-serif;background:var(--panel);border:2px
         <button data-diff="normal" aria-pressed="true">Normal</button>
         <button data-diff="hard" aria-pressed="false">Hard</button>
       </div>
+      <div class="lab">When someone levels up</div>
+      <div class="seg" role="group" aria-label="When someone levels up">
+        <button data-pm="pause" aria-pressed="true">Pause game</button>
+        <button data-pm="live" aria-pressed="false">Keep playing</button>
+      </div>
       <button class="big" id="resume" hidden>Resume</button>
       <label class="snd"><input type="checkbox" id="snd" checked> Sound</label>
     </div>
@@ -86,7 +91,7 @@ kbd{font:800 13px Nunito,system-ui,sans-serif;background:var(--panel);border:2px
         <li>A soaked chopper spins out and can't shoot for a moment.</li>
         <li>Drops that meet in mid-air cancel out, so flying under the other chopper blocks its stream. While you block, you don't score.</li>
         <li>Hold fire too long and your nozzle overheats. Watch the ring around your chopper.</li>
-        <li>At 25, 50 and 75 points, pick one of three upgrades. You can't shoot until you pick.</li>
+        <li>At 25, 50 and 75 points, pick one of three upgrades. By default the whole game freezes while you choose (8 seconds, then one is picked for you). Switch the menu to Keep playing and the game runs on, but you can't shoot until you pick.</li>
         <li>Down by 20 or more? Rally kicks in and you shoot 25% faster.</li>
         <li>Your bullseye swings faster and wider as you close in on 100.</li>
       </ul>
@@ -112,6 +117,7 @@ kbd{font:800 13px Nunito,system-ui,sans-serif;background:var(--panel);border:2px
         <li>Is overheating a real decision, or just annoying?</li>
         <li>Is two-player comfortable on a phone, or does it need an iPad?</li>
         <li>Which upgrades does nobody pick?</li>
+        <li>Pause game or Keep playing: which feels better when someone levels up?</li>
       </ul>
     </div>
   </div>
@@ -135,12 +141,12 @@ const POOL=[
   {id:'home',n:'Homing drops',d:'Drops curve toward your bullseye.',max:2,a:p=>p.home++},
   {id:'wide',n:'Wide rings',d:'Your bullseye rings grow.',max:2,a:p=>p.reach+=7}
 ];
-let scale=1,state='menu',prev='play',mode='duel',diff='normal',T=0,countT=0,lastCount=0,winner=-1,dark=false,last=0,clashT=0,soundOn=true,ac=null;
+let pickMode='pause',scale=1,state='menu',prev='play',mode='duel',diff='normal',T=0,countT=0,lastCount=0,winner=-1,dark=false,last=0,clashT=0,soundOn=true,ac=null;
 let drops=[],parts=[],pops=[];
 const clouds=Array.from({length:7},(_,i)=>({x:Math.random()*LW,y:40+i*100+Math.random()*40,s:.6+Math.random()*.8,v:6+Math.random()*10}));
 const stars=Array.from({length:40},()=>[Math.random()*LW,Math.random()*LH,Math.random()*1.4+.4]);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
-const mkP=i=>({i,y:i?108:652,dir:i?1:-1,x:210,gx:210,meter:0,heat:0,over:0,fireT:0,stun:0,immune:0,touch:0,kf:0,kl:0,kr:0,kmove:0,rate:.16,streams:1,r:5,heatRate:.55,speed:330,stunPow:.55,drain:0,shieldMax:0,shield:0,shieldT:0,home:0,reach:0,cards:null,cardT:0,queue:0,next:0,picks:{},rally:false,bot:null});
+const mkP=i=>({i,y:i?108:652,dir:i?1:-1,x:210,gx:210,meter:0,heat:0,over:0,fireT:0,stun:0,immune:0,touch:0,kf:0,kl:0,kr:0,kmove:0,rate:.16,streams:1,r:5,heatRate:.55,speed:330,stunPow:.55,drain:0,shieldMax:0,shield:0,shieldT:0,home:0,reach:0,cards:null,cardT:0,cardMax:6,queue:0,next:0,picks:{},rally:false,bot:null});
 const mkT=i=>({y:i?470:290,x:210,amp:95,spd:.85,ph:i?Math.PI:0,hit:0});
 let P=[mkP(0),mkP(1)],TG=[mkT(0),mkT(1)];
 const name=i=>i?(mode==='cpu'?'CPU':'Blue'):(mode==='cpu'?'You':'Red');
@@ -165,7 +171,7 @@ function start(m){
 function pop(x,y,txt,o,c){pops.push({x,y,txt,o,c:c||'#fff',t:0})}
 function splash(x,y,c,n,sp=140,life=.45){for(let k=0;k<n;k++){const a=Math.random()*6.28,s=sp*(.3+Math.random());parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:0,life:life*(.6+Math.random()*.8),c,r:2+Math.random()*2.5})}}
 function pick3(p){const ok=POOL.filter(u=>(p.picks[u.id]||0)<u.max);for(let k=ok.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[ok[k],ok[j]]=[ok[j],ok[k]]}return ok.slice(0,3)}
-function openCards(p){p.queue--;p.cards=pick3(p);p.cardT=p.bot?.8:6;if(!p.cards.length){p.cards=null;return}if(!p.bot)arp([523,659,784])}
+function openCards(p){p.queue--;p.cards=pick3(p);p.cardMax=p.bot?.8:pickMode==='pause'?8:6;p.cardT=p.cardMax;if(!p.cards.length){p.cards=null;return}if(!p.bot)arp([523,659,784])}
 function pick(p,k){if(!p.cards||!p.cards[k])return;const u=p.cards[k];u.a(p);p.picks[u.id]=(p.picks[u.id]||0)+1;p.cards=null;pop(p.x,p.y+p.dir*60,u.n+'!',p.i,YEL);if(p.queue)openCards(p)}
 function milestone(p){while(p.next<3&&p.meter>=MS[p.next]){p.next++;p.queue++}if(p.queue&&!p.cards)openCards(p)}
 function end(i){
@@ -200,6 +206,7 @@ function hitHeli(d,q){
 function update(dt){
   if(state==='paused')return;
   T+=dt;clashT-=dt;
+  if(state==='play'&&pickMode==='pause'&&P.some(p=>p.cards)){for(const p of P)if(p.cards){p.cardT-=dt;if(p.cardT<=0)pick(p,Math.random()*p.cards.length|0)}return}
   for(const c of clouds){c.x+=c.v*dt;if(c.x>LW+70)c.x=-90}
   TG.forEach((t,i)=>{const m=P[i].meter/GOAL;t.spd=.85+.95*m;t.amp=95+75*m;t.ph+=dt*t.spd;t.x=210+t.amp*Math.sin(t.ph);t.hit=Math.max(0,t.hit-dt*4)});
   for(const q of parts){q.t+=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=.96;q.vy*=.96}
@@ -337,13 +344,15 @@ function hud(p){
     if(p.cards&&!p.bot){
       ctx.fillStyle='rgba(10,5,30,.25)';ctx.fillRect(0,MID+20,LW,LH-MID-20);
       ctx.textAlign='center';ctx.font='22px '+SIGN;outlined('Level up! Pick one',LW/2,518,YEL,5);
-      ctx.fillStyle=YEL;rr(16,626,388*Math.max(0,p.cardT)/6,5,2.5);ctx.fill();
+      ctx.fillStyle=YEL;rr(16,626,388*Math.max(0,p.cardT)/p.cardMax,5,2.5);ctx.fill();
       cardRects().forEach((r,k)=>{const u=p.cards[k];if(!u)return;
         ctx.fillStyle=dark?'#2a1d55':'#fff8e1';ctx.strokeStyle=COL[p.i];ctx.lineWidth=3;rr(r.x,r.y,r.w,r.h,12);ctx.fill();ctx.stroke();
         ctx.textAlign='left';ctx.fillStyle=dark?'#fff':INK;ctx.font='800 15px '+FONT;ctx.fillText(u.n,r.x+10,r.y+23);
         ctx.font='600 13px '+FONT;wrap(u.d,r.x+10,r.y+43,r.w-18,16)});
     }
     ctx.textAlign='center';
+    const o=P[1-p.i];
+    if(state==='play'&&pickMode==='pause'&&o.cards&&!p.cards){ctx.fillStyle='rgba(10,5,30,.25)';ctx.fillRect(0,MID+20,LW,LH-MID-20);ctx.font='20px '+SIGN;outlined('Paused',LW/2,560,'#fff',5);ctx.font='800 16px '+FONT;outlined(name(o.i)+' is picking an upgrade',LW/2,588,'#fff',4)}
     if(state==='count'){ctx.font='64px '+SIGN;outlined(String(Math.max(1,Math.ceil(countT))),LW/2,580,'#fff',8)}
     if(state==='end'){ctx.font='40px '+SIGN;outlined(winner===p.i?'You win!':'Soaked!',LW/2,580,winner===p.i?YEL:'#fff',7)}
   });
@@ -391,6 +400,7 @@ addEventListener('blur',()=>P.forEach(p=>{p.kl=p.kr=p.kf=0}));
 /* menus */
 function pauseGame(){if(state==='play'||state==='count'){prev=state;state='paused';$('menu').hidden=false;$('resume').hidden=false;$('pause').hidden=true}}
 document.querySelectorAll('[data-start]').forEach(b=>b.addEventListener('click',()=>start(b.dataset.start)));
+document.querySelectorAll('[data-pm]').forEach(b=>b.addEventListener('click',()=>{pickMode=b.dataset.pm;document.querySelectorAll('[data-pm]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))}));
 document.querySelectorAll('[data-diff]').forEach(b=>b.addEventListener('click',()=>{diff=b.dataset.diff;document.querySelectorAll('[data-diff]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))}));
 $('pause').addEventListener('click',pauseGame);
 $('resume').addEventListener('click',()=>{state=prev;$('menu').hidden=true;$('resume').hidden=true;$('pause').hidden=false;initAudio()});
