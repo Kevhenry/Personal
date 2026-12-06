@@ -101,10 +101,6 @@ kbd{font:700 13px Nunito,system-ui,sans-serif;background:var(--panel);border:2px
       <div class="chips" id="ups"></div>
     </div>
     <div>
-      <h2>Nature events</h2>
-      <div class="chips" id="events"></div>
-    </div>
-    <div>
       <h2>Real penguin facts</h2>
       <ul id="facts"></ul>
       <p style="font-size:14px;color:var(--muted)">Pebble stealing and edge nests: <a href="https://antarcticsun.usap.gov/science/4684">The Antarctic Sun</a>.</p>
@@ -144,7 +140,7 @@ const POOL=[
   {id:'fish',n:'Fish picnic',d:'Speed burst for 12s and 3 bonus pebbles.',max:2,a:t=>{t.boost=12;addCount(t,3)}},
   {id:'sneaky',n:'Sneaky beak',d:'Sneak pebbles from their nest twice as fast.',max:1,a:t=>t.sneaky=2}
 ];
-const EVENTS=[['Waves','Wash fresh pebbles up onto the beach, sometimes sparkly ones.'],['Seal pup','A sleepy seal flops onto the beach. It blocks penguins and snowballs.'],['Snowmelt','Nests under 12 pebbles get soggy and a pebble floats away. Real penguins build high nests for this reason.']];
+
 const FACTS=['Adélie penguins really do steal pebbles from their neighbors’ nests. It’s easier than fetching new ones.','Penguins pile pebbles into nests so their eggs stay above melting snow and puddles.','Nests at the edge of a colony get robbed the most, but they’re also closest to fresh pebbles.','Penguins zoom across snow and ice by sliding on their bellies. It’s called tobogganing.','Emperor penguins huddle together in big groups to stay warm in icy storms.','A penguin’s dark back and white belly help it hide while swimming.'];
 let scale=1,state='menu',prev='play',mode='cpu',diff='easy',T=0,countT=0,lastCount=0,winner=-1,dark=false,last=0,soundOn=true,ac=null,hatchT=0;
 let P,PB=[],balls=[],parts=[],pops=[],hearts=[],banner=null,seal=null,storm=0,surge=0,evT=14,spawnT=0,shake=0;
@@ -287,14 +283,6 @@ function finish(){
   $('fact').textContent=FACTS[Math.random()*FACTS.length|0];
   $('endov').hidden=false;$('pause').hidden=true;
 }
-function startEvent(){
-  const opts=['wave','wave','seal','melt'];let e=opts[Math.random()*opts.length|0];
-  if(e==='melt'&&!P.some(tm=>tm.count>0&&tm.count<12))e='wave';if(e==='seal'&&seal)e='wave';
-  if(e==='wave'){surge=2.2;say('Waves! Fresh pebbles!');sfx('wave');setTimeout(()=>{if(state!=='play')return;spawnPair(true,true);spawnPair(false,true);spawnPair(false,true)},700)}
-  if(e==='storm'){storm=3.2;say('Snowstorm! Huddle up!');sfx('storm')}
-  if(e==='seal'){seal={x:rnd(170,250),y:rnd(350,410),r:26,t:12,a:0};say('A seal pup flops by!');sfx('seal')}
-  if(e==='melt'){say('Snowmelt! Low nests get soggy.');sfx('melt');P.forEach(tm=>{if(tm.count>0&&tm.count<12){tm.count--;const n=NEST[tm.t];PB.push({x:n.x+rnd(-40,40),y:n.y-rnd(90,120)*sd(tm.t),shiny:false,pop:1,cool:.5,vx:0,vy:0});pop(n.x,n.y-70*sd(tm.t),'Soggy!',tm.t,'#bfe7fb');hum(tm.t,30)}})}
-}
 function bestPebble(p,avoid){let best=null,bs=-1;for(const b of PB){if(b.cool>0||b===avoid)continue;const s=(b.shiny?2.4:1)/(Math.hypot(b.x-p.x,b.y-p.y)+50);if(s>bs){bs=s;best=b}}return best}
 function botVec(tm,dt){
   const b=tm.bot,D=DIFF[diff],me=tm.pen,op=P[0].pen;b.t-=dt;
@@ -352,7 +340,6 @@ function update(dt){
   moveIce(dt);
   for(const b of PB){b.cool=Math.max(0,b.cool-dt);const v=iceVel(b.x,b.y);if(v){b.x=clamp(b.x+v[0]*dt,62,LW-16);b.y=clamp(b.y+v[1]*dt,20,LH-20)}}
   if(seal){seal.t-=dt;seal.a=Math.min(1,seal.a+dt*2);if(seal.t<=0){puff(seal.x,seal.y,'#fff',10);seal=null}}
-  evT-=dt;if(evT<=0){evT=rnd(18,26);startEvent()}
   spawnT-=dt;if(spawnT<=0){spawnT=2.3;if(PB.length<=14)spawnPair()}
   for(const tm of P){
     const en=P[1-tm.t];tm.boost=Math.max(0,tm.boost-dt);
@@ -581,7 +568,7 @@ $('snd').checked=soundOn;$('hap').checked=hapticsOn;
 $('snd').addEventListener('change',e=>{soundOn=e.target.checked;if(!soundOn)ocean(false);else if(state==='play'){initAudio();ocean(true)}try{localStorage.setItem('pebble-sound',soundOn?'on':'off')}catch(err){}});
 $('hap').addEventListener('change',e=>{hapticsOn=e.target.checked;if(hapticsOn)buzz(30);try{localStorage.setItem('pebble-haptics',hapticsOn?'on':'off')}catch(err){}});
 $('ups').innerHTML=POOL.map(u=>'<div><b>'+u.n+'</b>'+u.d+'</div>').join('');
-$('events').innerHTML=EVENTS.map(([n,d])=>'<div><b>'+n+'</b>'+d+'</div>').join('');
+
 $('facts').innerHTML=FACTS.map(f=>'<li>'+f+'</li>').join('');
 fresh();requestAnimationFrame(loop);
 }
