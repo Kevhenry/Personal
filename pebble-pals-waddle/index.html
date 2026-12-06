@@ -144,7 +144,7 @@ const POOL=[
   {id:'fish',n:'Fish picnic',d:'Speed burst for 12s and 3 bonus pebbles.',max:2,a:t=>{t.boost=12;addCount(t,3)}},
   {id:'sneaky',n:'Sneaky beak',d:'Sneak pebbles from their nest twice as fast.',max:1,a:t=>t.sneaky=2}
 ];
-const EVENTS=[['Waves','Wash fresh pebbles up onto the beach, sometimes sparkly ones.'],['Snowstorm','Everyone stops and huddles until it passes.'],['Seal pup','A sleepy seal flops onto the beach. It blocks penguins and snowballs.'],['Snowmelt','Nests under 12 pebbles get soggy and a pebble floats away. Real penguins build high nests for this reason.']];
+const EVENTS=[['Waves','Wash fresh pebbles up onto the beach, sometimes sparkly ones.'],['Seal pup','A sleepy seal flops onto the beach. It blocks penguins and snowballs.'],['Snowmelt','Nests under 12 pebbles get soggy and a pebble floats away. Real penguins build high nests for this reason.']];
 const FACTS=['Adélie penguins really do steal pebbles from their neighbors’ nests. It’s easier than fetching new ones.','Penguins pile pebbles into nests so their eggs stay above melting snow and puddles.','Nests at the edge of a colony get robbed the most, but they’re also closest to fresh pebbles.','Penguins zoom across snow and ice by sliding on their bellies. It’s called tobogganing.','Emperor penguins huddle together in big groups to stay warm in icy storms.','A penguin’s dark back and white belly help it hide while swimming.'];
 let scale=1,state='menu',prev='play',mode='cpu',diff='easy',T=0,countT=0,lastCount=0,winner=-1,dark=false,last=0,soundOn=true,ac=null,hatchT=0;
 let P,PB=[],balls=[],parts=[],pops=[],hearts=[],banner=null,seal=null,storm=0,surge=0,evT=14,spawnT=0,shake=0;
@@ -288,7 +288,7 @@ function finish(){
   $('endov').hidden=false;$('pause').hidden=true;
 }
 function startEvent(){
-  const opts=['wave','wave','storm','seal','melt'];let e=opts[Math.random()*opts.length|0];
+  const opts=['wave','wave','seal','melt'];let e=opts[Math.random()*opts.length|0];
   if(e==='melt'&&!P.some(tm=>tm.count>0&&tm.count<12))e='wave';if(e==='seal'&&seal)e='wave';
   if(e==='wave'){surge=2.2;say('Waves! Fresh pebbles!');sfx('wave');setTimeout(()=>{if(state!=='play')return;spawnPair(true,true);spawnPair(false,true);spawnPair(false,true)},700)}
   if(e==='storm'){storm=3.2;say('Snowstorm! Huddle up!');sfx('storm')}
